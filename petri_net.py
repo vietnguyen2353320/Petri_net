@@ -112,6 +112,12 @@ def compute_reachable_markings(net):
     preset, postset = build_incidence_maps(net)
     place_order = list(net.places.keys())
 
+    """
+    `M0`: the initial marking (from initialMarking in PNML).
+    `queue`: holds markings we still need to explore.
+    `visited`: stores markings we’ve already seen, so we don’t process duplicates.
+    `reachable`: list of all discovered markings
+    """
     M0 = initial_marking(net)
     visited = set()
     queue = deque([M0])
@@ -119,6 +125,22 @@ def compute_reachable_markings(net):
 
     reachable = [M0]
 
+    """
+    1. Pop a marking M from the queue (FIFO order → breadth-first).
+        → This means we’re visiting states level by level.
+    2. For each transition t:
+        - Check if it’s enabled in M:
+            - For 1-safe nets, that means every input place of t has ≥ 1 token.
+        - If enabled:
+            - Fire the transition → generate a new marking M_new.
+    3. Avoid duplicates:
+        - Convert M_new to a tuple key (since dictionaries aren’t hashable).
+        - If it hasn’t been seen before:
+            - Mark it as visited.
+            - Add it to the queue for later expansion.
+            - Record it in reachable.
+    4. Repeat until the queue is empty → all reachable markings discovered.
+    """
     while queue:
         M = queue.popleft()
         for t in net.transitions:
